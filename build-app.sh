@@ -21,6 +21,25 @@ if [ -f "$PROJECT_DIR/Resources/AppIcon.icns" ]; then
     cp "$PROJECT_DIR/Resources/AppIcon.icns" "$CONTENTS/Resources/AppIcon.icns"
 fi
 
+# Bundle local static ffmpeg/ffprobe binaries if present under Resources/bin/
+HOST_ARCH="$(uname -m)"
+for tool in ffmpeg ffprobe; do
+    SRC_BIN=""
+    if [ -f "$PROJECT_DIR/Resources/bin/${HOST_ARCH}/${tool}" ]; then
+        SRC_BIN="$PROJECT_DIR/Resources/bin/${HOST_ARCH}/${tool}"
+    elif [ -f "$PROJECT_DIR/Resources/bin/x86_64/${tool}" ]; then
+        SRC_BIN="$PROJECT_DIR/Resources/bin/x86_64/${tool}"
+    fi
+    if [ -n "$SRC_BIN" ]; then
+        mkdir -p "$CONTENTS/Resources/bin"
+        cp "$SRC_BIN" "$CONTENTS/Resources/bin/${tool}"
+        chmod +x "$CONTENTS/Resources/bin/${tool}"
+        xattr -cr "$CONTENTS/Resources/bin/${tool}" 2>/dev/null || true
+        codesign --force --sign - "$CONTENTS/Resources/bin/${tool}" 2>/dev/null || true
+        echo "Bundled ${tool} from ${SRC_BIN}"
+    fi
+done
+
 cat > "$CONTENTS/Info.plist" << 'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

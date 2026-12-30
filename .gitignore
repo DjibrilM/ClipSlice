@@ -1,6 +1,7 @@
 .build/
 .swiftpm/
 build/
+Resources/bin/
 *.dmg
 .DS_Store
 *.xcodeproj
