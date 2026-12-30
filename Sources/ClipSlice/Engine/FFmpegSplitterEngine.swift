@@ -11,7 +11,7 @@ enum FFmpegError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .binaryNotFound:
-            return "Could not locate ffmpeg on this Mac (/usr/local/bin/ffmpeg or /opt/homebrew/bin/ffmpeg)."
+            return "Could not locate ffmpeg (bundled in app or installed at /opt/homebrew/bin/ffmpeg or /usr/local/bin/ffmpeg)."
         case .probeFailed(let detail):
             return "Could not read video metadata: \(detail)"
         case .exportFailed(let part, let detail):
@@ -28,11 +28,23 @@ final class FFmpegSplitterEngine: @unchecked Sendable {
     private var isCancelledFlag = false
 
     static func resolveBinary(_ name: String) -> String? {
-        let candidates = [
+        var candidates: [String] = []
+
+        // 1. Prefer binaries bundled inside ClipSlice.app/Contents/Resources/bin/
+        if let resourceURL = Bundle.main.resourceURL {
+            candidates.append(resourceURL.appendingPathComponent("bin/\(name)").path)
+        }
+        if let execDir = Bundle.main.executableURL?.deletingLastPathComponent() {
+            candidates.append(execDir.appendingPathComponent(name).path)
+        }
+
+        // 2. Fall back to system / Homebrew installations (e.g. during `swift run`)
+        candidates.append(contentsOf: [
             "/opt/homebrew/bin/\(name)",
             "/usr/local/bin/\(name)",
             "/usr/bin/\(name)"
-        ]
+        ])
+
         for path in candidates where FileManager.default.isExecutableFile(atPath: path) {
             return path
         }
